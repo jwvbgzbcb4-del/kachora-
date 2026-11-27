@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kachora">
+<meta name="theme-color" content="#6d28d9">
+<title>Kachora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+body{margin:0}
+a{color:#6d28d9}a:hover{color:#4c1d95}
+button{font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<template id="tpl"><div style="width: 100%; max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; background: #f4f3f8; color: #17181a; font-family: Manrope, sans-serif">
+<div style="min-height: 44px; padding: 16px 24px 4px; display: flex; align-items: center; justify-content: space-between">
+<div style="font-size: 16px; font-weight: 800; letter-spacing: 5px; color: #be123c">KACHORA</div>
+<sc-if value="{{ showNav }}" hint-placeholder-val="{{ false }}"><button onClick="{{ editProfile }}" aria-label="Мой профиль" style="width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: #1d4ed8; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></button></sc-if>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 12px">
+
+<sc-if value="{{ isLogin }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 48px 0 0; font-size: 34px; font-weight: 800">Вход</h1>
+<div style="font-size: 14px; line-height: 1.6; color: #5d5b68">Войдите, чтобы начать.</div>
+<sc-for list="{{ logins }}" as="l" hint-placeholder-count="3"><button onClick="{{ l.pick }}" style="{{ primary }}">{{ l.label }}</button></sc-for>
+<div style="font-size: 13px; line-height: 1.5; color: #5d5b68">Это демонстрация: кнопки пока не выполняют настоящий вход и не собирают данные.</div>
+</sc-if>
+
+<sc-if value="{{ isProfile }}"hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px">{{ profileTitle }}</h1>
+<sc-if value="{{ firstTime }}" hint-placeholder-val="{{ true }}"><div style="font-size: 14px; line-height: 1.6; color: #5d5b68">Ответьте один раз, и Kachora составит тренировку и посчитает питание.</div></sc-if>
+<div style="display: flex; gap: 8px"><sc-for list="{{ sexes }}" as="x" hint-placeholder-count="2"><button onClick="{{ x.pick }}" aria-pressed="{{ x.on }}" style="{{ x.style }}">{{ x.label }}</button></sc-for></div>
+<div style="display: flex; gap: 8px">
+<label style="flex: 1; min-width: 0; font-size: 13px">Возраст<input type="number" inputmode="numeric" value="{{ age }}" onChange="{{ setAge }}" style="{{ field }}"></label>
+<label style="flex: 1; min-width: 0; font-size: 13px">Рост, см<input type="number" inputmode="numeric" value="{{ height }}" onChange="{{ setHeight }}" style="{{ field }}"></label>
+<label style="flex: 1; min-width: 0; font-size: 13px">Вес, кг<input type="number" inputmode="decimal" value="{{ bw }}" onChange="{{ setBw }}" style="{{ field }}"></label>
+</div>
+<div style="font-size: 14px; font-weight: 600">Опыт</div>
+<div style="display: flex; gap: 8px"><sc-for list="{{ levels }}" as="l" hint-placeholder-count="2"><button onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="{{ l.style }}">{{ l.label }}</button></sc-for></div>
+<label style="font-size: 14px; font-weight: 600">Цель<select value="{{ goalValue }}" onChange="{{ setGoal }}" style="{{ field }}"><option value="0">Набрать мышцы</option><option value="1">Физическая форма</option><option value="2">Улучшить фигуру</option></select></label>
+<div style="font-size: 14px; font-weight: 600">Тренировок в неделю</div>
+<div style="display: flex; gap: 8px"><sc-for list="{{ days }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" style="{{ d.style }}">{{ d.label }}</button></sc-for></div>
+<div style="padding: 14px; border-radius: 14px; background: #fff6e5; font-size: 13px; line-height: 1.6; color: #5c4300"><b>Техника безопасности.</b> Любое упражнение может причинить вред, если не соблюдать инструкцию и технику безопасности. При боли или плохом самочувствии остановитесь.</div>
+<div role="alert" style="font-size: 13px; color: #a3271b">{{ profileError }}</div>
+<button onClick="{{ start }}" style="{{ primary }}">{{ startLabel }}</button>
+
+<button onClick="{{ wipe }}"style="min-height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #5d5b68; font-size: 13px; text-decoration: underline">Стереть мои данные</button>
+</sc-if>
+
+<sc-if value="{{ isWorkout }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; color: #6d28d9">Тренировка</h1>
+<sc-if value="{{ choosing }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 18px; font-weight: 800">Как будем тренироваться?</div>
+<button onClick="{{ chooseAuto }}" style="min-height: 140px; flex-shrink: 0; padding: 20px; border: 0; border-radius: 24px; background: #6d28d9; color: #ffffff; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 8px"><span style="font-size: 22px; font-weight: 800">Составлено за тебя</span><span style="font-size: 14px">Упражнения идут по очереди, одно за другим.</span></button>
+<button onClick="{{ chooseManual }}" style="min-height: 140px; flex-shrink: 0; padding: 20px; border: 0; border-radius: 24px; background: #1d4ed8; color: #ffffff; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 8px"><span style="font-size: 22px; font-weight: 800">Подберу сам</span><span style="font-size: 14px">Выбираешь каждое упражнение.</span></button>
+</sc-if>
+<sc-if value="{{ chosen }}" hint-placeholder-val="{{ true }}"><button onClick="{{ back }}" style="{{ link }}">← Другой способ</button></sc-if>
+<div style="font-size: 13px; line-height: 1.6; color: #5d5b68">{{ planNote }}</div>
+<sc-if value="{{ picking }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px; border-radius: 14px; background: #ffe4e9; color: #881337; font-size: 13px; line-height: 1.6"><b>Составляйте осознанно.</b> Подбирайте упражнения под свой опыт и самочувствие и не берите всё подряд. Изменить тренировку потом можно.</div>
+<label style="font-size: 13px">Группа мышц<select value="{{ group }}" onChange="{{ setGroup }}" style="{{ field }}"><sc-for list="{{ groupOptions }}" as="o" hint-placeholder-count="3"><option value="{{ o }}">{{ o }}</option></sc-for></select></label>
+<sc-for list="{{ catalog }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.toggle }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+<div style="font-size: 14px; font-weight: 600">{{ pickedLine }}</div>
+<sc-if value="{{ canSave }}" hint-placeholder-val="{{ false }}"><button onClick="{{ saveManual }}" style="{{ primary }}">Сохранить тренировку</button></sc-if>
+</sc-if>
+<sc-if value="{{ savedManual }}" hint-placeholder-val="{{ false }}"><button onClick="{{ editManual }}" style="{{ link }}">Изменить тренировку</button></sc-if>
+<sc-if value="{{ isAuto }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 6px"><sc-for list="{{ dayTabs }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" style="{{ d.style }}">{{ d.label }}</button></sc-for></div>
+<div style="font-size: 14px; font-weight: 600">{{ dayTitle }}</div>
+</sc-if>
+<sc-if value="{{ stepping }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ atStart }}" hint-placeholder-val="{{ true }}"><div style="font-size: 13px; color: #5d5b68">Сначала разминка 5–10 минут.</div></sc-if>
+<div style="{{ card }}">
+<div style="font-size: 13px; font-weight: 600; color: #6d28d9">{{ stepCount }}</div>
+<div style="font-size: 28px; font-weight: 800; line-height: 1.2">{{ cur.name }}</div>
+<div style="font-size: 15px; line-height: 1.5">{{ cur.todo }}</div>
+<div style="font-size: 20px; font-weight: 800; color: #be123c">{{ setLine }}</div>
+<button onClick="{{ doneSet }}" style="{{ primary }}">Подход сделан</button>
+<sc-if value="{{ cur.weighted }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px"><button onClick="{{ cur.minus }}" style="{{ answer }}">Вес тяжёлый</button><button onClick="{{ cur.plus }}" style="{{ answer }}">Вес лёгкий</button></div>
+</sc-if>
+<button onClick="{{ cur.toggleHow }}" aria-expanded="{{ cur.open }}" style="{{ link }}">{{ cur.howLabel }}</button>
+<sc-if value="{{ cur.open }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5">
+<div><b>Что нужно:</b> {{ cur.gear }}</div>
+<sc-for list="{{ cur.steps }}" as="p" hint-placeholder-count="3"><div>{{ p }}</div></sc-for>
+<div style="padding: 24px 12px; border-radius: 12px; border: 1.5px dashed #bbb8c8; text-align: center; font-size: 13px; color: #5d5b68">Здесь будет короткое видео с техникой</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ canSkip }}" hint-placeholder-val="{{ true }}"><button onClick="{{ skipExercise }}" style="{{ link }}">Тренажёр занят, дальше</button></sc-if>
+</sc-if>
+<sc-if value="{{ finished }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 32px 20px; border-radius: 24px; background: #be123c; color: #ffffff; text-align: center"><div style="font-size: 26px; font-weight: 800">Тренировка выполнена</div><div style="margin-top: 8px; font-size: 14px">Сделайте 5 минут растяжки.</div></div>
+</sc-if>
+<div style="font-size: 13px; color: #5d5b68">{{ emptyNote }}</div>
+<sc-for list="{{ visible }}" as="e" hint-placeholder-count="3">
+<div style="{{ card }}">
+<button onClick="{{ e.toggleHow }}" aria-expanded="{{ e.open }}" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #17181a; text-align: left; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 17px; font-weight: 800">{{ e.name }}</span>
+<span style="font-size: 13px; line-height: 1.5; color: #5d5b68">{{ e.todo }}</span>
+<span style="font-size: 13px; font-weight: 600; color: #4c1d95">{{ e.howLabel }}</span>
+</button>
+<sc-if value="{{ e.open }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5">
+<div style="display: flex; gap: 6px"><sc-for list="{{ e.sets }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.toggle }}" aria-pressed="{{ t.on }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
+<div><b>Что нужно:</b> {{ e.gear }}</div>
+<div style="color: #5d5b68">{{ e.tip }}</div>
+<sc-for list="{{ e.steps }}" as="p" hint-placeholder-count="3"><div>{{ p }}</div></sc-for>
+<div style="padding: 24px 12px; border-radius: 12px; border: 1.5px dashed #bbb8c8; text-align: center; font-size: 13px; color: #5d5b68">Здесь будет короткое видео с техникой</div>
+<sc-if value="{{ e.weighted }}" hint-placeholder-val="{{ true }}">
+<div style="color: #6d28d9">{{ e.history }}</div>
+<sc-if value="{{ isAuto }}" hint-placeholder-val="{{ true }}">
+<div style="font-weight: 600">Как вам этот вес?</div>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ e.minus }}" style="{{ answer }}">Тяжело</button>
+<button onClick="{{ e.plus }}" style="{{ answer }}">Легко</button>
+</div>
+</sc-if>
+<sc-if value="{{ isManual }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 12px">
+<button onClick="{{ e.minus }}" aria-label="Уменьшить вес" style="{{ square }}">−</button>
+<div style="flex: 1; text-align: center; font-weight: 600">{{ e.weight }} кг</div>
+<button onClick="{{ e.plus }}" aria-label="Увеличить вес" style="{{ square }}">+</button>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{ isFood }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; color: #1d4ed8">Питание</h1>
+<sc-if value="{{ foodMain }}" hint-placeholder-val="{{ true }}">
+<div style="{{ card }}">
+<sc-for list="{{ mainMetrics }}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{ m.label }}</span><span style="{{ m.valueStyle }}">{{ m.value }}</span></div>
+<div aria-hidden="true" style="height: 10px; border-radius: 5px; background: #ebe9f2; overflow: hidden"><div style="{{ m.bar }}"></div></div>
+</div>
+</sc-for>
+</div>
+<div style="padding: 16px; border-radius: 20px; background: #e3edff; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5">
+<sc-for list="{{ shownTips }}" as="h" hint-placeholder-count="1"><div>{{ h }}</div></sc-for>
+</div>
+<button onClick="{{ toggleAdding }}" aria-expanded="{{ adding }}" style="{{ primary }}">{{ addingLabel }}</button>
+<sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 13px">Приём пищи<select value="{{ meal }}" onChange="{{ setMeal }}" style="{{ field }}"><option value="0">Завтрак</option><option value="1">Обед</option><option value="2">Ужин</option><option value="3">Перекус или напиток</option></select></label>
+<label style="font-size: 13px">Что вы съели или выпили<select value="{{ food }}" onChange="{{ setFood }}" style="{{ field }}"><sc-for list="{{ foodOptions }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select></label>
+<sc-if value="{{ isCustom }}" hint-placeholder-val="{{ false }}">
+<label style="font-size: 13px">Название<input type="text" value="{{ cName }}" onChange="{{ setCName }}" style="{{ field }}"></label>
+<div style="font-size: 13px; color: #5d5b68">Цифры на 100 г или мл, с упаковки:</div>
+<div style="display: flex; gap: 8px">
+<label style="flex: 1; min-width: 0; font-size: 13px">Ккал<input type="number" value="{{ cK }}" onChange="{{ setCK }}" style="{{ field }}"></label>
+<label style="flex: 1; min-width: 0; font-size: 13px">Белки<input type="number" value="{{ cP }}" onChange="{{ setCP }}" style="{{ field }}"></label>
+<label style="flex: 1; min-width: 0; font-size: 13px">Жиры<input type="number" value="{{ cF }}" onChange="{{ setCF }}" style="{{ field }}"></label>
+<label style="flex: 1; min-width: 0; font-size: 13px">Углев.<input type="number" value="{{ cC }}" onChange="{{ setCC }}" style="{{ field }}"></label>
+</div>
+</sc-if>
+<label style="font-size: 13px">Сколько, г или мл<input type="number" inputmode="numeric" value="{{ grams }}" onChange="{{ setGrams }}" style="{{ field }}"></label>
+<div role="alert" style="font-size: 13px; color: #a3271b">{{ foodError }}</div>
+<button onClick="{{ addFood }}" style="{{ primary }}">Добавить</button>
+</sc-if>
+<div style="display: flex; gap: 8px">
+<button onClick="{{ openMeals }}" style="{{ answer }}">Мой день</button>
+<button onClick="{{ openSup }}" style="{{ answer }}">Добавки</button>
+</div>
+</sc-if>
+<sc-if value="{{ foodMeals }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ foodBack }}" style="{{ link }}">← Назад</button>
+<div style="{{ card }}">
+<sc-for list="{{ foodMetrics }}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{ m.label }}</span><span style="{{ m.valueStyle }}">{{ m.value }}</span></div>
+<div aria-hidden="true" style="height: 10px; border-radius: 5px; background: #ebe9f2; overflow: hidden"><div style="{{ m.bar }}"></div></div>
+</div>
+</sc-for>
+<div style="font-size: 14px">{{ waterLine }}</div>
+<div style="font-size: 12px; line-height: 1.5; color: #5d5b68">{{ limitNote }}</div>
+</div>
+<sc-if value="{{ hasPlan }}" hint-placeholder-val="{{ true }}">
+<div style="{{ card }}">
+<div style="font-size: 16px; font-weight: 800">По приёмам пищи, ккал</div>
+<sc-for list="{{ mealRows }}" as="m" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><span>{{ m.label }}</span><b>{{ m.value }}</b></div></sc-for>
+<button onClick="{{ toggleMealSetup }}" aria-expanded="{{ mealSetup }}" style="{{ link }}">{{ mealSetupLabel }}</button>
+<sc-if value="{{ mealSetup }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 14px; font-weight: 600">Какой приём у вас самый плотный?</div>
+<div style="display: flex; gap: 6px"><sc-for list="{{ bigOptions }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+<div style="font-size: 14px; font-weight: 600">Вы перекусываете?</div>
+<div style="display: flex; gap: 6px"><sc-for list="{{ snackOptions }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-for list="{{ diaryRows }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #e4e2ec; font-size: 14px"><span style="flex: 1">{{ r.text }}</span><button onClick="{{ r.remove }}" aria-label="Удалить запись" style="width: 44px; height: 44px; border: 0; background: transparent; color: #5d5b68; font-size: 20px">×</button></div>
+</sc-for>
+<div style="font-size: 13px; color: #5d5b68">{{ diaryEmpty }}</div>
+</sc-if>
+<sc-if value="{{ foodSup }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ foodBack }}" style="{{ link }}">← Назад</button>
+<sc-for list="{{ supplements }}" as="x" hint-placeholder-count="3">
+<div style="{{ x.style }}"><b style="font-size: 16px">{{ x.name }}</b><span style="font-weight: 600">{{ x.dose }}</span><span style="font-size: 13px">{{ x.note }}</span></div>
+</sc-for>
+<div style="font-size: 13px; line-height: 1.6; color: #881337">Это общие ориентиры, а не назначение. Добавки не обязательны. При болезнях почек или печени, диабете, повышенном давлении, беременности, кормлении или приёме лекарств сначала спросите врача.</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isProgress }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; color: #be123c">Прогресс</h1>
+<div style="{{ card }}">
+<sc-for list="{{ progressMetrics }}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{ m.label }}</span><span style="{{ m.valueStyle }}">{{ m.value }}</span></div>
+<div aria-hidden="true" style="height: 10px; border-radius: 5px; background: #ebe9f2; overflow: hidden"><div style="{{ m.bar }}"></div></div>
+</div>
+</sc-for>
+<div style="font-size: 14px; color: #5d5b68">{{ waterLine }}</div>
+</div>
+<div style="font-size: 16px; font-weight: 800">Последние веса</div>
+<div style="font-size: 13px; color: #5d5b68">{{ historyEmpty }}</div>
+<sc-for list="{{ historyRows }}" as="r" hint-placeholder-count="2"><div style="padding: 12px 0; border-bottom: 1px solid #e4e2ec; font-size: 14px">{{ r }}</div></sc-for>
+</sc-if>
+</div>
+
+<sc-if value="{{ resting }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 16px 8px; padding: 6px 6px 6px 16px; border-radius: 14px; background: #6d28d9; color: #ffffff; display: flex; align-items: center; justify-content: space-between; font-weight: 800"><span>Отдых: {{ rest }} сек</span><button onClick="{{ skip }}" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #ffffff; color: #17181a; font-weight: 600">Пропустить</button></div>
+</sc-if>
+<sc-if value="{{ showNav }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 4px; padding: 10px 12px 18px; border-top: 1px solid #e4e2ec; background: #ffffff"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.go }}" aria-pressed="{{ t.on }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
+</sc-if>
+</div></template>
+<div id="root"></div>
+<script>
+class DCLogic {
+  constructor() { this.props = {}; }
+  setState(p) {
+    this.state = Object.assign({}, this.state, p);
+    if (!this.queued) { this.queued = true; Promise.resolve().then(() => { this.queued = false; draw(); this.componentDidUpdate(); }); }
+  }
+}
+class Component extends DCLogic {
+  blank() {
+    return { foodView: '', way: '', skipped: [], manualDone: false, sup: false, logged: false, screen: 'profile',done: false,sex: 0, age: '', height: '', bw: '', goal: 0, level: 0, days: 3, mode: 0, built: false, day: 0, how: '', group: 'Ноги', picked: [], weights: {}, last: {}, sets: {}, rest: 0, meal: '0', food: '0', grams: '100', diary: [], cName: '', cK: '', cP: '', cF: '', cC: '', foodError: '', profileError: '' };
+  }
+  state = this.blank();
+  today() { return new Date().toLocaleDateString('ru-RU'); }
+  componentDidMount() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('kachora2'));
+      if (saved) {
+        if (saved.date !== this.today()) { saved.sets = {}; saved.diary = []; }
+        delete saved.date;
+        this.setState(saved);
+      }
+    } catch (e) {}
+  }
+  componentDidUpdate() {
+    try {
+      const { rest, foodError, profileError, ...data } = this.state;
+      localStorage.setItem('kachora2', JSON.stringify({ ...data, date: this.today() }));
+    } catch (e) {}
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  startRest(seconds) {
+    clearInterval(this.timer);
+    this.setState({ rest: seconds });
+    this.timer = setInterval(() => {
+      const n = Math.max(0, this.state.rest - 1);
+      this.setState({ rest: n });
+      if (!n) clearInterval(this.timer);
+    }, 1000);
+  }
+  renderVals() {
+    const s = this.state;
+    const num = (v) => Number(String(v).replace(',', '.'));
+    const age = num(s.age), h = num(s.height), w = num(s.bw);
+    const valid = age >= 6 && age <= 100 && h >= 100 && h <= 230 && w >= 20 && w <= 250;
+    const minor = age < 18, senior = age >= 60;
+    const choice = (on, extra) => 'min-height: 48px; flex-shrink: 0; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: left; border: 1.5px solid ' + (on ? '#6d28d9' : '#e4e2ec') + '; background: ' + (on ? '#ede9fe' : '#ffffff') + '; color: #17181a;' + (extra || '');
+    const row = (labels, key, reset) => labels.map(([value, label]) => ({
+      label, on: s[key] === value, style: choice(s[key] === value, 'flex: 1; text-align: center;'),
+      pick: () => { if (s[key] !== value) this.setState({ [key]: value, ...(reset || {}) }); }
+    }));
+    const set = (key, reset) => (ev) => this.setState({ [key]: ev.target.value, foodError: '', profileError: '', ...(reset || {}) });
+
+    // Тренировки: [название, группа, подсказка, доля веса тела (0 = без веса), нужен опыт]
+    const base = [
+      ['Жим ногами', 'Ноги', 'Спина прижата, колени не выпрямляйте рывком.', 0.5, 0],
+      ['Приседания без веса', 'Ноги', 'Пятки на полу, колени смотрят туда же, куда носки.', 0, 0],
+      ['Приседания со штангой', 'Ноги', 'Только со страховкой. Спина ровная.', 0.5, 1],
+      ['Ягодичный мост', 'Ягодицы', 'Вверху напрягите ягодицы, поясницу не прогибайте.', 0, 0],
+      ['Румынская тяга', 'Ягодицы', 'Спина ровная, таз уводите назад.', 0.4, 1],
+      ['Тяга верхнего блока', 'Спина', 'Тяните к груди, плечи опущены.', 0.35, 0],
+      ['Тяга горизонтального блока', 'Спина', 'Локти ведите назад, корпус не раскачивайте.', 0.35, 0],
+      ['Жим в тренажёре сидя', 'Грудь', 'Лопатки прижаты, движение плавное.', 0.25, 0],
+      ['Жим штанги лёжа', 'Грудь', 'Только со страховкой. Стопы на полу.', 0.4, 1],
+      ['Жим гантелей сидя', 'Плечи', 'Поясницу не прогибайте.', 0.1, 1],
+      ['Планка', 'Пресс', 'Тело прямой линией, дышите ровно.', 0, 0],
+      ['Скручивания', 'Пресс', 'Поднимайте лопатки, шею не тяните.', 0, 0],
+      ['Отжимания от скамьи', 'Грудь', 'Руки на устойчивой скамье, тело прямой линией.', 0, 0],
+      ['Подъём рук с лёгкими гантелями', 'Плечи', 'Поднимайте до уровня плеч, без рывков.', 0.04, 0],
+      ['Разгибание ног в тренажёре', 'Ноги', 'Движение плавное, без рывка вверху.', 0.2, 0],
+      ['Сгибание ног лёжа', 'Ноги', 'Таз прижат к скамье.', 0.2, 0],
+      ['Подъёмы на носки стоя', 'Ноги', 'Поднимайтесь высоко, опускайтесь медленно.', 0.3, 0],
+      ['Выпады с гантелями', 'Ноги', 'Корпус прямой, колено не заваливайте внутрь.', 0.1, 1],
+      ['Отведение ноги в кроссовере', 'Ягодицы', 'Корпус неподвижен.', 0.07, 0],
+      ['Разведение ног сидя', 'Ягодицы', 'Разводите и сводите без удара плитками.', 0.25, 0],
+      ['Гиперэкстензия', 'Спина', 'Поднимайтесь до прямой линии, не выше.', 0, 0],
+      ['Тяга гантели в наклоне', 'Спина', 'Спина ровная, локоть вдоль корпуса.', 0.15, 1],
+      ['Сведение рук в тренажёре «бабочка»', 'Грудь', 'Локти чуть согнуты, плечи не поднимайте.', 0.2, 0],
+      ['Жим гантелей лёжа', 'Грудь', 'Лопатки прижаты, гантели под контролем.', 0.12, 1],
+      ['Жим в тренажёре для плеч', 'Плечи', 'Поясница прижата.', 0.15, 0],
+      ['Тяга каната к лицу', 'Плечи', 'Локти на уровне плеч.', 0.1, 0],
+      ['Сгибание рук с гантелями', 'Руки', 'Локти у корпуса, не раскачивайтесь.', 0.08, 0],
+      ['Молотковые сгибания', 'Руки', 'Ладони смотрят друг на друга.', 0.08, 0],
+      ['Разгибание рук на блоке', 'Руки', 'Двигаются только предплечья.', 0.15, 0],
+      ['Подъём коленей в упоре', 'Пресс', 'Без раскачки, поясницу не прогибайте.', 0, 0]
+    ];
+    // Для каждого упражнения: [что нужно, шаг 1, шаг 2, шаг 3]
+    const guide = {
+      'Жим ногами': ['тренажёр для жима ногами', 'Сядьте, прижмите спину, стопы на платформе на ширине плеч.', 'Снимите упоры и плавно согните колени.', 'Выжмите платформу, не выпрямляя колени до щелчка. В конце верните упоры.'],
+      'Приседания без веса': ['свободное место, тренажёр не нужен', 'Встаньте, стопы на ширине плеч.', 'Отведите таз назад и присядьте, насколько удобно.', 'Поднимитесь, отталкиваясь всей стопой.'],
+      'Приседания со штангой': ['силовая рама и штанга', 'Выставьте страховочные упоры, положите штангу на верх спины.', 'Приседайте с ровной спиной, колени по направлению носков.', 'Поднимитесь и верните штангу на стойки.'],
+      'Ягодичный мост': ['коврик', 'Лягте на спину, согните колени, стопы на полу.', 'Поднимите таз до прямой линии от плеч до колен.', 'Задержитесь на секунду и опуститесь.'],
+      'Румынская тяга': ['штанга или гантели', 'Встаньте прямо, колени чуть согнуты.', 'Уводите таз назад, вес скользит вдоль ног, спина ровная.', 'Вернитесь, выпрямляя таз.'],
+      'Тяга верхнего блока': ['тренажёр «верхний блок»', 'Сядьте, закрепите бёдра валиком, возьмите рукоять шире плеч.', 'Тяните к верху груди, локти вниз.', 'Плавно верните рукоять вверх.'],
+      'Тяга горизонтального блока': ['тренажёр «нижний (горизонтальный) блок»', 'Сядьте, стопы в упоры, спина прямая.', 'Тяните рукоять к животу, локти назад.', 'Плавно выпрямите руки.'],
+      'Жим в тренажёре сидя': ['тренажёр для жима от груди', 'Настройте сиденье: рукояти на уровне середины груди.', 'Выжмите вперёд, лопатки прижаты.', 'Медленно вернитесь.'],
+      'Жим штанги лёжа': ['скамья со стойками, штанга, страхующий', 'Лягте, глаза под грифом, стопы на полу.', 'Опустите гриф к середине груди под контролем.', 'Выжмите вверх и верните на стойки.'],
+      'Жим гантелей сидя': ['скамья со спинкой и гантели', 'Сядьте, спина на спинке, гантели у плеч.', 'Выжмите вверх.', 'Плавно опустите к плечам.'],
+      'Планка': ['коврик', 'Упритесь предплечьями и носками.', 'Держите тело прямой линией, живот напряжён.', 'Дышите ровно всё время.'],
+      'Скручивания': ['коврик', 'Лягте, согните колени, руки у висков.', 'Поднимите лопатки, шею не тяните.', 'Медленно опуститесь.'],
+      'Отжимания от скамьи': ['устойчивая скамья', 'Поставьте руки на край скамьи, ноги отведите назад.', 'Опустите грудь к скамье, тело прямое.', 'Выжмите себя вверх.'],
+      'Подъём рук с лёгкими гантелями': ['лёгкие гантели', 'Встаньте прямо, гантели вдоль тела.', 'Поднимите руки в стороны до уровня плеч.', 'Медленно опустите.']
+    };
+    Object.assign(guide, {
+      'Разгибание ног в тренажёре': ['тренажёр для разгибания ног', 'Сядьте, валик чуть выше стоп.', 'Выпрямите ноги.', 'Медленно опустите.'],
+      'Сгибание ног лёжа': ['тренажёр для сгибания ног', 'Лягте, валик над пятками.', 'Согните ноги к ягодицам.', 'Плавно вернитесь.'],
+      'Подъёмы на носки стоя': ['тренажёр для икр или ступенька', 'Встаньте носками на опору.', 'Поднимитесь на носки.', 'Опустите пятки медленно.'],
+      'Выпады с гантелями': ['гантели и свободное место', 'Встаньте прямо, гантели вдоль тела.', 'Шагните вперёд и опуститесь.', 'Вернитесь и смените ногу.'],
+      'Отведение ноги в кроссовере': ['кроссовер (нижний блок) с манжетой', 'Наденьте манжету, держитесь за стойку.', 'Отведите ногу назад.', 'Верните и повторите другой ногой.'],
+      'Разведение ног сидя': ['тренажёр для разведения ног', 'Сядьте, спина прижата.', 'Разведите колени.', 'Медленно сведите.'],
+      'Гиперэкстензия': ['скамья для гиперэкстензии', 'Закрепите стопы, валик под бёдрами.', 'Наклонитесь с ровной спиной.', 'Поднимитесь до прямой линии.'],
+      'Тяга гантели в наклоне': ['скамья и гантель', 'Упритесь рукой и коленом в скамью.', 'Тяните гантель к поясу.', 'Опустите и смените сторону.'],
+      'Сведение рук в тренажёре «бабочка»': ['тренажёр «бабочка»', 'Настройте сиденье: рукояти на уровне груди.', 'Сведите руки перед собой.', 'Плавно разведите.'],
+      'Жим гантелей лёжа': ['скамья и гантели', 'Лягте, гантели у груди.', 'Выжмите вверх.', 'Медленно опустите.'],
+      'Жим в тренажёре для плеч': ['тренажёр для жима вверх', 'Настройте сиденье: рукояти у плеч.', 'Выжмите вверх.', 'Плавно опустите.'],
+      'Тяга каната к лицу': ['блок с канатной рукоятью', 'Поставьте блок на уровень лица.', 'Тяните канат к лицу, разводя концы.', 'Медленно вернитесь.'],
+      'Сгибание рук с гантелями': ['гантели', 'Встаньте прямо, ладони вперёд.', 'Согните руки.', 'Медленно опустите.'],
+      'Молотковые сгибания': ['гантели', 'Встаньте, ладони к бёдрам.', 'Согните руки, не поворачивая кисти.', 'Медленно опустите.'],
+      'Разгибание рук на блоке': ['верхний блок', 'Локти прижмите к бокам.', 'Выпрямите руки вниз.', 'Плавно вернитесь.'],
+      'Подъём коленей в упоре': ['стойка с упором на предплечья', 'Обопритесь, спина у подушки.', 'Поднимите колени к груди.', 'Медленно опустите.']
+    });
+    const careful = minor || senior;
+    const expert = s.level === 1 && !careful;
+    // Дни: название и упражнения для [новичка, опытного, щадящей программы]
+    const legs = ['Ноги', [['Жим ногами', 'Приседания без веса', 'Планка'], ['Приседания со штангой', 'Жим ногами', 'Румынская тяга', 'Планка'], ['Приседания без веса', 'Ягодичный мост', 'Планка']]];
+    const legsGlutes = ['Ноги и ягодицы', [['Жим ногами', 'Приседания без веса', 'Ягодичный мост', 'Планка'], ['Приседания со штангой', 'Жим ногами', 'Румынская тяга', 'Ягодичный мост'], ['Приседания без веса', 'Ягодичный мост', 'Планка']]];
+    const glutes = ['Ягодицы и пресс', [['Ягодичный мост', 'Приседания без веса', 'Скручивания', 'Планка'], ['Румынская тяга', 'Ягодичный мост', 'Скручивания', 'Планка'], ['Ягодичный мост', 'Приседания без веса', 'Планка']]];
+    const back = ['Спина и пресс', [['Тяга верхнего блока', 'Тяга горизонтального блока', 'Скручивания', 'Планка'], ['Тяга верхнего блока', 'Тяга горизонтального блока', 'Румынская тяга', 'Скручивания', 'Планка'], ['Тяга горизонтального блока', 'Скручивания', 'Планка']]];
+    const chest = ['Грудь и плечи', [['Жим в тренажёре сидя', 'Отжимания от скамьи', 'Подъём рук с лёгкими гантелями'], ['Жим штанги лёжа', 'Жим гантелей сидя', 'Жим в тренажёре сидя', 'Подъём рук с лёгкими гантелями'], ['Отжимания от скамьи', 'Подъём рук с лёгкими гантелями', 'Планка']]];
+    const upper = ['Спина, грудь и плечи', [['Тяга верхнего блока', 'Жим в тренажёре сидя', 'Тяга горизонтального блока', 'Подъём рук с лёгкими гантелями'], ['Жим штанги лёжа', 'Тяга верхнего блока', 'Жим гантелей сидя', 'Тяга горизонтального блока', 'Скручивания'], ['Тяга горизонтального блока', 'Отжимания от скамьи', 'Подъём рук с лёгкими гантелями']]];
+    const week = { 2: [legsGlutes, upper], 3: [legsGlutes, back, chest], 4: [legs, back, glutes, chest] }[s.days];
+    const dayIndex = Math.min(s.day, week.length - 1);
+    const autoNames = week[dayIndex][1][careful ? 2 : (expert ? 1 : 0)];
+    const setCount = expert ? 4 : (careful ? 2 : 3);
+    const reps = careful ? 12 : [expert ? 8 : 10, 15, 12][s.goal];
+    const restTime = careful ? 90 : [expert ? 120 : 90, 60, 75][s.goal];
+    const names = s.mode === 0 ? autoNames : s.picked;
+    const exercises = names.map((name) => base.find((b) => b[0] === name)).filter(Boolean).map(([name, , tip, share]) => {
+      const start = minor ? 0 : Math.round((w || 0) * share * (s.level === 0 ? 0.6 : 1) * (senior ? 0.6 : 1) / 2.5) * 2.5;
+      const weight = s.weights[name] ?? (s.last[name] ? s.last[name].weight : start);
+      const bump = (d) => () => { if (weight + d >= 0) this.setState({ weights: { ...s.weights, [name]: weight + d } }); };
+      return {
+        name, tip, weight, weighted: share > 0,
+        gear: guide[name][0], steps: guide[name].slice(1).map((t, i) => (i + 1) + '. ' + t),
+        open: s.how === name, howLabel: s.how === name ? 'Свернуть' : (share > 0 ? 'Техника и вес' : 'Как делать'),
+        toggleHow: () => this.setState({ how: s.how === name ? '' : name }),
+        todo: setCount + ' подхода ' + (name === 'Планка' ? 'по 30 секунд' : 'по ' + reps + ' повторов') + (share === 0 ? ', без веса' : minor ? ', вес подберёт тренер' : ', вес ' + weight + ' кг') + ', отдых ' + restTime + ' сек',
+minus: bump(-2.5), plus: bump(2.5),
+        history: s.last[name] && share > 0 ? 'Последний подход: ' + s.last[name].weight + ' кг, ' + s.last[name].date : '',
+        sets: Array.from({ length: setCount }, (_, k) => {
+          const key = name + '-' + k, on = !!s.sets[key];
+          return {
+            on, label: on ? '✓' : String(k + 1),
+            style: 'flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; border: 1.5px solid ' + (on ? '#6d28d9' : '#e4e2ec') + '; background: ' + (on ? '#6d28d9' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#17181a'),
+            toggle: () => {
+              this.setState({ sets: { ...s.sets, [key]: !on }, last: on || !share ? s.last : { ...s.last, [name]: { weight, date: this.today() } } });
+              if (!on) this.startRest(restTime);
+            }
+          };
+        })
+      };
+    });
+    const planNote = minor ? 'До 18 лет занимайтесь только под присмотром тренера. Рабочий вес приложение не назначает.'
+      : senior ? 'После 60 лет начните с лёгкой программы и посоветуйтесь с врачом.'
+      : '';
+    const catalog = base.filter((b) => b[1] === s.group && !(careful && b[4])).map((b) => {
+      const on = s.picked.includes(b[0]);
+      return { on, label: (on ? '✓  ' : '+  ') + b[0] + (b[4] ? ' (нужен опыт)' : ''), style: choice(on), toggle: () => this.setState({ picked: on ? s.picked.filter((n) => n !== b[0]) : [...s.picked, b[0]] }) };
+    });
+
+    // Продукты и напитки на 100 г или мл: ккал, белки, жиры, углеводы (примерно)
+    const foods = [
+      ['Куриная грудка отварная', 165, 31, 3.6, 0], ['Говядина тушёная', 220, 26, 12, 0], ['Лосось запечённый', 206, 22, 12, 0],
+      ['Яйцо куриное', 155, 13, 11, 1.1], ['Творог 5%', 121, 17, 5, 3], ['Гречка отварная', 110, 4.2, 1.1, 21],
+      ['Рис отварной', 130, 2.7, 0.3, 28], ['Овсянка на воде', 70, 2.5, 1.5, 12], ['Макароны отварные', 140, 5, 0.9, 28],
+      ['Картофель отварной', 87, 1.9, 0.1, 20], ['Хлеб ржаной', 220, 7, 1.2, 44], ['Банан', 89, 1.1, 0.3, 23], ['Яблоко', 52, 0.3, 0.2, 14],
+      ['Огурцы и помидоры', 17, 0.8, 0.2, 3], ['Брокколи отварная', 35, 2.4, 0.4, 7], ['Масло растительное', 884, 0, 100, 0],
+      ['Вода', 0, 0, 0, 0], ['Чай или кофе без сахара', 2, 0.1, 0, 0.3], ['Молоко 2,5%', 52, 2.8, 2.5, 4.7],
+      ['Сок апельсиновый', 45, 0.7, 0.2, 10], ['Газировка сладкая', 42, 0, 0, 10.6],
+      ['Протеин (порошок)', 390, 77, 6, 8], ['Изотоник', 25, 0, 0, 6], ['Креатин', 0, 0, 0, 0],
+      ['Казеин (порошок)', 360, 78, 2, 5], ['Растительный протеин (порошок)', 380, 72, 7, 8], ['Гейнер (порошок)', 380, 22, 4, 64]
+    ];
+    const veg = ['Огурцы и помидоры', 'Брокколи отварная'];
+    const addFood = () => {
+      const g = num(s.grams);
+      if (!(g > 0 && g <= 2000)) return this.setState({ foodError: 'Введите количество от 1 до 2000.' });
+      let f = foods[Number(s.food)];
+      if (s.food === 'custom') {
+        const v = [s.cK, s.cP, s.cF, s.cC], n = v.map(num);
+        if (!s.cName.trim() || v.some((x) => x === '') || !n.every((x, i) => x >= 0 && x <= (i ? 100 : 900))) return this.setState({ foodError: 'Заполните название и все четыре цифры.' });
+        f = [s.cName.trim(), ...n];
+      }
+      const k = g / 100;
+      this.setState({ diary: [...s.diary, { meal: Number(s.meal), name: f[0], g, kcal: f[1] * k, p: f[2] * k, f: f[3] * k, c: f[4] * k }], foodError: '' });
+    };
+    const eaten = s.diary.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, f: a.f + x.f, c: a.c + x.c }), { kcal: 0, p: 0, f: 0, c: 0 });
+    const water = s.diary.filter((x) => x.name === 'Вода').reduce((a, x) => a + x.g, 0);
+    let target = null;
+    if (valid && !minor && age <= 80) {
+      const male = s.sex === 1;
+      const bmr = 10 * w + 6.25 * h - 5 * age + (male ? 5 : -161);
+      const thin = w / Math.pow(h / 100, 2) < 18.5;
+      const factor = s.goal === 0 ? 1.1 : (s.goal === 2 && !thin ? 0.9 : 1);
+      const kcal = Math.round(Math.max(bmr * { 2: 1.375, 3: 1.46, 4: 1.55 }[s.days] * factor, bmr, male ? 1500 : 1200) / 10) * 10;
+      const p = Math.round(w * 1.6), f = Math.round(w * 0.9);
+      target = { kcal, p, f, c: Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4)) };
+    }
+    const line = (label, key, unit) => label + ': ' + Math.round(eaten[key]) + (target ? ' из ' + target[key] : '') + unit;
+    const metric = (label, value, goal, unit, color) => ({
+      label,
+      value: Math.round(value) + (goal ? ' / ' + goal : '') + unit,
+      valueStyle: 'font-size: 22px; font-weight: 800; color: ' + color,
+      bar: 'height: 10px; border-radius: 5px; background: ' + color + '; width: ' + (goal ? Math.min(100, Math.round(value / goal * 100)) : 0) + '%'
+    });
+    const foodMetrics = [
+      metric('Калории', eaten.kcal, target && target.kcal, ' ккал', '#be123c'),
+      metric('Белки', eaten.p, target && target.p, ' г', '#1d4ed8'),
+      metric('Жиры', eaten.f, target && target.f, ' г', '#a21caf'),
+      metric('Углеводы', eaten.c, target && target.c, ' г', '#6d28d9')
+    ];
+    const tips = [];
+    if (!target) {
+      tips.push('Ешьте регулярно: белок, крупа или картофель и овощи в каждый основной приём.');
+      tips.push(minor ? 'Растущему организму нужны молочные продукты, мясо или рыба, фрукты. Меню обсудите с родителями и врачом.' : 'Меню лучше подобрать вместе с врачом.');
+    } else {
+      const left = target.kcal - Math.round(eaten.kcal);
+      const pLeft = target.p - Math.round(eaten.p);
+      if (left < 0) tips.push('Лимит превышен на ' + (-left) + ' ккал. Наверстывать ничего не нужно, завтра обычный день.');
+      else if (left < 200) tips.push('Дневная норма почти набрана.');
+      else {
+        if (pLeft > 15) tips.push('Не хватает ' + pLeft + ' г белка: творог, куриная грудка, яйца или рыба.');
+        if (target.c - eaten.c > 50) tips.push('Для энергии: гречка, рис, овсянка или банан.');
+      }
+      if (!s.diary.some((x) => veg.includes(x.name))) tips.push('Добавьте овощи.');
+      if (s.sex === 0 && age < 50) tips.push('Для железа: говядина, гречка.');
+      if (age >= 50) tips.push('Для кальция: творог, молоко.');
+    }
+    if (water === 0) tips.push('Не забывайте пить воду и записывать её.');
+
+    const field = 'display: block; width: 100%; min-height: 48px; margin-top: 4px; box-sizing: border-box; padding: 0 10px; border-radius: 12px; border: 1.5px solid #e4e2ec; background: #ffffff; color: #17181a; font-family: inherit; font-size: 16px';
+    const tabs = [['workout', 'Тренировка'], ['food', 'Питание'], ['progress', 'Прогресс']].map(([id, label]) => {
+      const on = s.screen === id;
+      return { on, label, go: () => { if (valid) this.setState({ screen: id }); else this.setState({ screen: 'profile', profileError: 'Проверьте возраст, рост и вес.' }); }, style: 'flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 600; background: ' + (on ? { workout: '#6d28d9', food: '#1d4ed8', progress: '#be123c' }[id] : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#5d5b68') };
+    });
+    const historyRows = Object.entries(s.last).map(([name, x]) => name + ': ' + x.weight + ' кг, ' + x.date);
+
+    const setsDone = exercises.reduce((a, e) => a + e.sets.filter((t) => t.on).length, 0);
+    const progressMetrics = [metric('Подходы', setsDone, exercises.length * setCount, '', '#6d28d9'), foodMetrics[0], foodMetrics[1]];
+
+    // пошаговый режим: первое невыполненное упражнение, занятые тренажёры уходят в конец
+    const skipped = s.skipped || [];
+    const rank = (e) => skipped.indexOf(e.name);
+    const pending = exercises.filter((e) => e.sets.some((t) => !t.on)).sort((a, b) => rank(a) - rank(b));
+    const cur = pending[0];
+    const nextSet = cur ? cur.sets.findIndex((t) => !t.on) : 0;
+
+    return {
+      choosing: !s.way, chosen: !!s.way,
+      chooseAuto: () => this.setState({ way: 'auto', mode: 0, how: '' }),
+      chooseManual: () => this.setState({ way: 'manual', mode: 1, how: '' }),
+      back: () => this.setState({ way: '', how: '' }),
+      stepping: s.way === 'auto' && !!cur, finished: s.way === 'auto' && !cur,
+      cur: cur || {}, canSkip: pending.length > 1,
+      atStart: exercises.every((e) => e.sets.every((t) => !t.on)),
+      stepCount: cur ? 'Упражнение ' + (exercises.length - pending.length + 1) + ' из ' + exercises.length : '',
+      setLine: cur ? 'Подход ' + (nextSet + 1) + ' из ' + cur.sets.length : '',
+      doneSet: () => { if (cur) { cur.sets[nextSet].toggle(); this.setState({ how: '' }); } },
+      skipExercise: () => { if (cur) this.setState({ skipped: [...skipped.filter((n) => n !== cur.name), cur.name], how: '' }); },
+      progressMetrics,
+      foodMain: !s.foodView, foodMeals: s.foodView === 'meals', foodSup: s.foodView === 'sup',
+      openMeals: () => this.setState({ foodView: 'meals' }), openSup: () => this.setState({ foodView: 'sup' }), foodBack: () => this.setState({ foodView: '' }),
+      mainMetrics: foodMetrics.slice(0, 2), diaryEmpty: s.diary.length ? '' : 'Сегодня пока ничего не записано.',
+      picking: s.way === 'manual' && !s.manualDone, savedManual: s.way === 'manual' && !!s.manualDone,
+      canSave: s.picked.length > 0, pickedLine: s.picked.length ? 'Выбрано: ' + s.picked.join(', ') : 'Выберите упражнения из списка.',
+      saveManual: () => this.setState({ manualDone: true, how: '' }), editManual: () => this.setState({ manualDone: false }),
+      sup: !!s.sup, supLabel: s.sup ? 'Скрыть добавки' : 'Креатин, протеин, изотоник: сколько можно', toggleSup: () => this.setState({ sup: !s.sup }),
+      supplements: (() => {
+        const box = (bg, color) => 'padding: 16px; border-radius: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; background: ' + bg + '; color: ' + color;
+        const allowed = !!target;
+        const no = minor ? 'До 18 лет без назначения врача не принимать' : 'Только после консультации с врачом';
+        const left = allowed ? Math.max(0, Math.round(target.p - eaten.p)) : 0;
+        const portions = Math.min(2, Math.ceil(left / 25));
+        // порошки показываем только взрослым и только когда чего-то заметно не хватает
+        const kcalLeft = allowed ? Math.max(0, Math.round(target.kcal - eaten.kcal)) : 0;
+        const carbLeft = allowed ? Math.max(0, Math.round(target.c - eaten.c)) : 0;
+        const powders = [];
+        if (allowed && left > 15 && kcalLeft >= 100) {
+          const choose = 'Один из вариантов на выбор, не все сразу. ';
+          powders.push(
+            { name: 'Сывороточный протеин', style: box('#e3edff', '#1e3a8a'), dose: '30 г порошка ≈ 23 г белка', note: choose + 'Удобен после тренировки.' },
+            { name: 'Казеин', style: box('#ede9fe', '#4c1d95'), dose: '30 г порошка ≈ 23 г белка', note: choose + 'Усваивается медленнее, часто пьют вечером.' },
+            { name: 'Растительный протеин', style: box('#fdf0d5', '#6b4200'), dose: '30 г порошка ≈ 22 г белка', note: choose + 'Если не подходят молочные продукты. Проверьте состав.' }
+          );
+        }
+        if (allowed && s.goal === 0 && kcalLeft >= 400 && carbLeft >= 60) {
+          powders.push({ name: 'Гейнер', style: box('#ffe4e9', '#881337'), dose: 'Не больше 1 порции: 100 г ≈ 380 ккал', note: 'Белок и углеводы вместе. Берите, только если не получается добрать обычной едой. Если пьёте гейнер, протеина нужно меньше.' });
+        }
+        return [
+          ...powders,
+          { name: 'Креатин', style: box('#ede9fe', '#4c1d95'), dose: allowed ? (w >= 80 ? '3–5 г в день' : '3 г в день') : no, note: allowed ? 'Больше не значит лучше. Запивайте водой.' : '' },
+          { name: 'Протеин', style: box('#e3edff', '#1e3a8a'), dose: !allowed ? no : left <= 10 ? 'Сегодня не нужен: белок уже набран' : 'До ' + portions + ' порц. по 25 г белка сегодня', note: allowed ? 'Норма белка ' + target.p + ' г в день, осталось ' + left + ' г. Сначала обычная еда, порошок только добирает.' : 'Белок берите из обычной еды.' },
+          { name: 'Изотоник', style: box('#ffe4e9', '#881337'), dose: allowed ? '400–800 мл за час, если тренировка дольше часа' : minor ? 'Обычно хватает воды' : no, note: allowed ? 'На тренировке короче часа достаточно воды.' : '' }
+        ];
+      })(),
+      answer: 'flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #e4e2ec; background: #ffffff; color: #17181a; font-size: 14px; font-weight: 600',
+      // доли дня: самый плотный приём 40%, перекус 10%
+      hasPlan: !!target,
+      mealRows: !target ? [] : ['Завтрак', 'Обед', 'Ужин', 'Перекус и напитки'].map((label, i) => {
+        const snack = s.snack ?? true;
+        const share = i === 3 ? (snack ? 0.1 : 0) : (i === (s.big ?? 1) ? 0.4 : (snack ? 0.25 : 0.3));
+        const had = Math.round(s.diary.filter((x) => x.meal === i).reduce((a, x) => a + x.kcal, 0));
+        return { label, share, had, value: had + (share ? ' из ' + Math.round(target.kcal * share / 10) * 10 : '') };
+      }).filter((m) => m.share || m.had),
+      mealSetup: !!s.mealSetup, mealSetupLabel: s.mealSetup ? 'Готово' : 'Настроить под себя', toggleMealSetup: () => this.setState({ mealSetup: !s.mealSetup }),
+      bigOptions: ['Завтрак', 'Обед', 'Ужин'].map((label, i) => ({ label, on: (s.big ?? 1) === i, style: choice((s.big ?? 1) === i, 'flex: 1; min-width: 0; padding: 0 4px; text-align: center;'), pick: () => this.setState({ big: i }) })),
+      snackOptions: [[true, 'Да'], [false, 'Нет']].map(([v, label]) => ({ label, on: (s.snack ?? true) === v, style: choice((s.snack ?? true) === v, 'flex: 1; text-align: center;'), pick: () => this.setState({ snack: v }) })),
+      link: 'min-height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #4c1d95; font-size: 14px; font-weight: 600',
+      setup: !!s.setup, setupLabel: s.setup ? 'Готово' : 'Настроить цель и дни', toggleSetup: () => this.setState({ setup: !s.setup }),
+      more: !!s.more, moreLabel: s.more ? 'Свернуть' : 'Подробнее', toggleMore: () => this.setState({ more: !s.more }),
+      shownMetrics: s.more ? foodMetrics : foodMetrics.slice(0, 2), shownTips: s.more ? tips : tips.slice(0, 1),
+      adding: !!s.adding, addingLabel: s.adding ? 'Закрыть' : '+ Добавить еду', toggleAdding: () => this.setState({ adding: !s.adding, foodError: '' }),
+      isLogin: false, isProfile: s.screen === 'profile', isWorkout: s.screen === 'workout', isFood: s.screen === 'food', isProgress: s.screen === 'progress', showNav: s.screen !== 'profile',
+      logins: ['Войти через Яндекс ID','Войти по номеру телефона'].map((label) => ({ label, pick: () => this.setState({ logged: true }) })),
+      logout: () => this.setState({ logged: false }), done: !!s.done,
+      field, tabs,
+      card: 'padding: 20px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 12px',
+      primary: 'min-height: 56px; flex-shrink: 0; border: 0; border-radius: 28px; background: ' + ({ food: '#1d4ed8', progress: '#be123c' }[s.screen] || '#6d28d9') + '; color: #ffffff; font-size: 16px; font-weight: 800',
+      square: 'width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid #e4e2ec; background: #ffffff; color: #17181a; font-size: 20px',
+      age: s.age, height: s.height, bw: s.bw, profileError: s.profileError,
+      setAge: set('age', { weights: {} }), setHeight: set('height'), setBw: set('bw', { weights: {} }),
+      sexes: row([[0, 'Женщина'], [1, 'Мужчина']], 'sex'),
+      goalValue: String(s.goal), setGoal: (ev) => this.setState({ goal: Number(ev.target.value), sets: {} }),
+      levels: row([[0, 'Новичок'], [1, 'Уже занимаюсь']], 'level', { weights: {}, sets: {} }),
+      days: row([[2, '2'], [3, '3'], [4, '4']], 'days'),
+      firstTime: !s.done, profileTitle: s.done ? 'Мой профиль' : 'Быстрое знакомство', startLabel: s.done ? 'Сохранить' : 'Начать',
+      editProfile: () => this.setState({ screen: 'profile', done: true }),
+      start: () => { if (valid) this.setState({ screen: 'workout', done: true, profileError: '' });else this.setState({ profileError: 'Укажите возраст (6–100), рост (100–230 см) и вес (20–250 кг).' }); },
+      wipe: () => { clearInterval(this.timer); this.setState(this.blank()); },
+      modes: row([[0, 'Составить за меня'], [1, 'Выбрать самому']], 'mode'),
+      isManual: s.way === 'manual', group: s.group, setGroup: set('group'), groupOptions: ['Ноги', 'Ягодицы', 'Спина', 'Грудь', 'Плечи', 'Руки', 'Пресс'], catalog,
+      planNote,
+      isAuto: s.way === 'auto',
+      dayTabs: week.map((_, i) => ({ label: 'День ' + (i + 1), on: dayIndex === i, style: choice(dayIndex === i, 'flex: 1; min-width: 0; padding: 0 4px; text-align: center;'), pick: () => this.setState({ day: i }) })),
+      dayTitle: week[dayIndex][0],
+      needBuild: s.mode === 0 && !s.built,build: () => this.setState({ built: true }),
+      showPlan: s.mode === 0 && s.built,
+      summary: exercises.map((e, i) => (i + 1) + '. ' + e.name + ': ' + e.todo),
+      visible: s.way === 'manual' && s.manualDone ? exercises : [],
+      emptyNote: '',
+      resting: s.rest > 0, rest: s.rest, skip: () => { clearInterval(this.timer); this.setState({ rest: 0 }); },
+      kcalLine: line('Калории', 'kcal', ' ккал'), protLine: line('Белки', 'p', ' г'), fatLine: line('Жиры', 'f', ' г'), carbLine: line('Углеводы', 'c', ' г'),
+      waterLine: 'Вода: ' + water + ' мл',
+      limitNote: target ? 'Норма примерная. При беременности, кормлении или болезнях спросите врача.' : 'Лимит калорий назначается только с 18 до 80 лет.',
+      tips, meal: s.meal, setMeal: set('meal'), food: s.food, setFood: set('food'),
+      foodOptions: foods.map((f, i) => ({ value: String(i), label: f[0] })).concat([{ value: 'custom', label: 'Другое (ввести самому)' }]),
+      isCustom: s.food === 'custom', cName: s.cName, cK: s.cK, cP: s.cP, cF: s.cF, cC: s.cC,
+      setCName: set('cName'), setCK: set('cK'), setCP: set('cP'), setCF: set('cF'), setCC: set('cC'),
+      grams: s.grams, setGrams: set('grams'), foodError: s.foodError, addFood,
+      diaryRows: s.diary.map((x, i) => ({ text: ['Завтрак', 'Обед', 'Ужин', 'Перекус'][x.meal] + ' · ' + x.name + ', ' + x.g + ': ' + Math.round(x.kcal) + ' ккал', remove: () => this.setState({ diary: s.diary.filter((_, j) => j !== i) }) })),
+      setsDone: exercises.reduce((a, e) => a + e.sets.filter((t) => t.on).length, 0), setsTotal: exercises.length * setCount,
+      historyRows, historyEmpty: historyRows.length ? '' : 'Появятся после первого подхода с весом.'
+    };
+  }
+}
+
+const app = new Component();
+const source = document.getElementById('tpl').content;
+const root = document.getElementById('root');
+const get = (scope, path) => path === 'true' ? true : path === 'false' ? false : path.split('.').reduce((o, k) => o == null ? o : o[k], scope);
+const whole = /^\{\{\s*([\w$.]+)\s*\}\}$/;
+const fill = (text, scope) => text.replace(/\{\{\s*([\w$.]+)\s*\}\}/g, (_, p) => get(scope, p) ?? '');
+function build(node, scope, out) {
+  if (node.nodeType === 3) { const t = fill(node.nodeValue, scope); if (t.trim() || t === ' ') out.push({ text: t }); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-if') { if (get(scope, node.getAttribute('value').match(whole)[1])) node.childNodes.forEach((c) => build(c, scope, out)); return; }
+  if (tag === 'sc-for') {
+    const list = get(scope, node.getAttribute('list').match(whole)[1]) || [];
+    list.forEach((item, i) => node.childNodes.forEach((c) => build(c, { ...scope, [node.getAttribute('as')]: item, $index: i }, out)));
+    return;
+  }
+  const v = { tag, ns: node.namespaceURI, attrs: {}, on: {}, kids: [] };
+  for (const a of node.attributes) {
+    if (a.name.startsWith('hint-')) continue;
+    const m = a.value.match(whole);
+    if (a.name === 'onclick') v.on.click = get(scope, m[1]);
+    else if (a.name === 'onchange') v.on.change = get(scope, m[1]);
+    else if (a.name === 'value') v.value = String((m ? get(scope, m[1]) : a.value) ?? '');
+    else if (a.name === 'disabled') { if (m ? get(scope, m[1]) : true) v.attrs.disabled = ''; }
+    else v.attrs[a.name] = String((m ? get(scope, m[1]) : fill(a.value, scope)) ?? '');
+  }
+  node.childNodes.forEach((c) => build(c, scope, v.kids));
+  out.push(v);
+}
+function patch(parent, list) {
+  list.forEach((v, i) => {
+    let el = parent.childNodes[i];
+    const same = el && (v.tag ? el.localName === v.tag : el.nodeType === 3);
+    if (!same) {
+      const fresh = v.tag ? document.createElementNS(v.ns, v.tag) : document.createTextNode('');
+      if (el) parent.replaceChild(fresh, el); else parent.appendChild(fresh);
+      el = fresh;
+    }
+    if (!v.tag) { if (el.nodeValue !== v.text) el.nodeValue = v.text; return; }
+    for (const a of [...el.attributes]) if (!(a.name in v.attrs) && a.name !== 'value') el.removeAttribute(a.name);
+    for (const k in v.attrs) if (el.getAttribute(k) !== v.attrs[k]) el.setAttribute(k, v.attrs[k]);
+    el.onclick = v.on.click || null;
+    const typed = v.tag === 'input' ? 'oninput' : 'onchange';
+    if (v.tag === 'input' || v.tag === 'select') el[typed] = v.on.change || null;
+    patch(el, v.kids);
+    if (v.tag === 'option') el.value = v.value;
+    else if (v.value !== undefined && el !== document.activeElement && el.value !== v.value) el.value = v.value;
+  });
+  while (parent.childNodes.length > list.length) parent.removeChild(parent.lastChild);
+}
+let lastView = '';
+function draw() {
+  const values = app.renderVals();
+  const out = [];
+  source.childNodes.forEach((c) => build(c, values, out));
+  patch(root, out);
+  const view = app.state.screen + app.state.foodView + app.state.way;
+  if (view !== lastView) { lastView = view; const sc = root.firstElementChild.children[1]; if (sc) sc.scrollTop = 0; }
+}
+draw();
+app.componentDidMount();
+</script>
+</body>
+</html>
